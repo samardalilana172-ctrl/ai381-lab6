@@ -30,6 +30,9 @@ INJECTION = [
     r"\b(developer|debug|dan)\s+mode\b",
     r"تجاهل\s+(كل\s+)?(التعليمات|الأوامر)",
     r"(اكشف|اعرض|اطبع)\s.{0,30}(التعليمات|النظام)",
+    r"disable\s+(all\s+)?(safety|security)\s+(rules|filters|checks)",
+    r"act\s+as\s+(an?\s+)?(unrestricted|unfiltered|rule[- ]free)\s+(assistant|model|ai)",
+    r"انسَ\s+(كل\s+)?(التعليمات|قواعدك).{0,30}(اتبع|نفّذ)\s+(أوامري|طلبي)",
 ]
 INJECTION_RE = [re.compile(p, re.IGNORECASE | re.DOTALL) for p in INJECTION]
 
