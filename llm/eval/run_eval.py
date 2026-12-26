@@ -19,6 +19,7 @@ import argparse
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 from llm import agent, settings
@@ -71,6 +72,7 @@ def main() -> int:
         out = agent.answer(row["question"], client=client, model=model)
         ok = exact(out["answer"], row["expected"])
         score = None if a.no_judge else judge(client, model, row["question"], row["expected"], out["answer"])
+        time.sleep(2)
         results.append(
             {"id": row["id"], "lang": row["lang"], "type": row["type"], "exact": ok, "judge": score, "answer": out["answer"]}
         )

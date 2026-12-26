@@ -56,8 +56,8 @@ TOOLS = [
                 "properties": {
                     "tenure_months": {"type": "integer"},
                     "monthly_charges": {"type": "number"},
-                    "contract": {"type": "string", "enum": ["month-to-month", "one-year", "two-year"]},
-                    "internet_service": {"type": "string", "enum": ["dsl", "fiber", "none"]},
+                    "contract": {"type": "string"},
+                    "internet_service": {"type": "string"},
                     "support_calls": {"type": "integer"},
                 },
                 "required": ["tenure_months", "monthly_charges", "contract", "internet_service", "support_calls"],
@@ -86,6 +86,13 @@ def retrieve(question: str):
 @trace(SpanType.TOOL)
 def predict_churn(**customer) -> dict:
     """The tool: call your own ML service (Lab 5) over HTTP."""
+    contract = str(customer.get("contract", "")).strip().lower()
+    contract = contract.removesuffix(" contract").replace(" ", "-")
+    internet_service = str(customer.get("internet_service", "")).strip().lower()
+
+    customer["contract"] = contract
+    customer["internet_service"] = internet_service
+
     url = os.getenv("CHURN_API_URL", "http://localhost:8080").rstrip("/") + "/predict"
     req = urllib.request.Request(url, data=json.dumps(customer).encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -109,8 +116,17 @@ def answer(question: str, client=None, model: str | None = None) -> dict:
     tool_calls = []
 
     for _ in range(3):  # at most three rounds: the model may call the tool once, then answers
+        force_churn_tool = bool(
+            re.search(r"\b(churn|probability|likelihood|leave|leaving)\b", question, re.I)
+        ) and not tool_calls
+
         reply = client.chat.completions.create(
-            model=model, messages=messages, tools=TOOLS, temperature=0, max_tokens=300,
+            model=model,
+            messages=messages,
+            tools=TOOLS,
+            tool_choice="required" if force_churn_tool else "auto",
+            temperature=0,
+            max_tokens=300,
             extra_body=settings.NO_THINKING,
         )
         msg = reply.choices[0].message
